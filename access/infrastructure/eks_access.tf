@@ -16,4 +16,6 @@ resource "aws_eks_access_policy_association" "all" {
   access_scope {
     type = "cluster"
   }
+
+  depends_on = [ aws_iam_role.all, aws_eks_access_entry.all ]
 }
