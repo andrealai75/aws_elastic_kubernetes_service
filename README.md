@@ -68,6 +68,10 @@ This is separate from AWS IAM permissions: the `PaymentsDeveloper` role is attac
 
 Terraform only installs and configures the Argo CD bootstrap layer. Workloads and namespace configuration are sourced from the external GitOps repository linked above. Argo CD reconciles that source automatically, including pruning resources removed from Git and self-healing drift.
 
+## EKS Pod Identity
+
+The repo provision an example of a Pod that can access AWS S3 resources using `EKS Pod Identity'.
+
 ## Tear down
 
 From the repository root:
