@@ -4,6 +4,11 @@ This repository demonstrates an end-to-end, repeatable deployment of an Amazon E
 
 The cluster is provisioned from the repository root with one command: `task apply`. The workflow is automated; no manual AWS console changes or kubectl bootstrap steps are required.
 
+The repository includes an example of:
+* EKS POD Identity
+* EKS IRSA with OIDC
+* RBAC access with EKS Identity Entry and Association
+
 ## What it provisions
 
 The root [Taskfile.yml](Taskfile.yml) applies the Terraform stacks in dependency order:
