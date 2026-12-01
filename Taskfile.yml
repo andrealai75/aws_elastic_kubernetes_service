@@ -11,6 +11,7 @@ tasks:
       - cd eks && task apply
       - cd access && task apply
       - cd eks_pod_identity && task apply
+      - cd irsa && task apply
       - cd bootstrap && task apply
     silent: true
 
@@ -18,6 +19,7 @@ tasks:
     desc: Call all the destroy sub-tasks in the correct order
     cmds:
       - cd bootstrap && task destroy
+      - cd irsa && task destroy
       - cd eks_pod_identity && task destroy
       - cd access && task destroy
       - cd eks && task destroy
