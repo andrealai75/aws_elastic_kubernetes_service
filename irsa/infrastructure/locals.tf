@@ -11,4 +11,7 @@ locals {
   }
 
   oidc_provider_url = data.aws_eks_cluster.current.identity[0].oidc[0].issuer
+
+  namespace = "irsa-example"
+  service_account_name = "irsa-service-account"
 }

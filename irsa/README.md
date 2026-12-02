@@ -1,9 +1,10 @@
 # EKS IAM Roles for Service Accounts (IRSA)
 
-This Terraform stack configures IAM Roles for Service Accounts (IRSA) for the
-existing EKS cluster named `eks`. It registers the cluster's OIDC issuer with
-IAM and creates an IAM role that a specific Kubernetes service account can
-assume through AWS STS web identity federation.
+This Terraform project configures IAM Roles for Service Accounts (IRSA) for the existing EKS cluster named `eks`. 
+
+It registers the cluster's OIDC issuer with IAM and creates an IAM role that a specific Kubernetes service account can assume through AWS STS web identity federation.
+
+Using the kubernetes Terraform provider we are creating the Namespace, Service Account and a dummy application to exercise the full end-to-end IRSA flow.
 
 ## What it configures
 
@@ -14,43 +15,19 @@ assume through AWS STS web identity federation.
   `sts.amazonaws.com` and the subject is exactly
   `system:serviceaccount:payments:irsa-sa`.
 - The AWS-managed `ReadOnlyAccess` policy attached to that role.
+- Creates namespace `irsa-example`
+- Creates a Service Account `irsa-service-account` with IRSA annotation
+- Lunch a deployment `irsa-test` with AWS-CLI image to test the permission.
 
-`ReadOnlyAccess` grants read-only access across many AWS services; despite the
-example role's name, it is not limited to S3. Review the policy's scope for
-your use case and replace it with a narrower policy when appropriate.
+## Validation
 
-This stack creates the IAM identity provider and role, but does not create the
-Kubernetes namespace, service account, or workload. The service account must
-refer to the role ARN, for example:
+To test if the POD can access AWS resources you can use the following:
 
-```yaml
-apiVersion: v1
-kind: ServiceAccount
-metadata:
-  name: irsa-sa
-  namespace: payments
-  annotations:
-    eks.amazonaws.com/role-arn: arn:aws:iam::<AWS_ACCOUNT_ID>:role/eks-irsa-read-only
+```SHELL
+aws eks update-kubeconfig --name eks
+kubectl exec -it -n irsa-example deploy/irsa-test -- aws sts get-caller-identity
+kubectl exec -it -n irsa-example deploy/irsa-test -- aws s3 ls
 ```
-
-Replace `<AWS_ACCOUNT_ID>` with the AWS account ID. The namespace and service
-account name must match the role's trust policy exactly. Pods using this
-service account can obtain AWS credentials through the web identity token when
-their AWS SDK or CLI supports the standard credential chain.
-
-## Prerequisites
-
-- The `eks` cluster has been created. This stack reads the cluster's OIDC
-  issuer URL from the EKS API.
-- AWS CLI credentials are configured with permissions to create and manage IAM
-  OIDC providers and roles, and to attach IAM policies.
-- Terraform 1.5.0 or later, the AWS CLI, and [Task](https://taskfile.dev/) are
-  installed.
-- A default AWS CLI region and the repository's `origin` remote are configured.
-
-The root Taskfile applies the EKS stack before this one. The service account
-annotation and workload are separate Kubernetes configuration and must be
-applied to the cluster; they are not provisioned by this stack.
 
 ## Use
 
@@ -70,7 +47,3 @@ To remove the IRSA IAM role and OIDC provider, run:
 ```sh
 task destroy
 ```
-
-Destroying these resources prevents workloads from using this role through
-IRSA. The `eks-pod-identity-agent` add-on is configured separately by the EKS
-stack; EKS Pod Identity is a distinct mechanism from IRSA.
