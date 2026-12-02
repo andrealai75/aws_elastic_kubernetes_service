@@ -9,8 +9,8 @@ tasks:
       - cd network && task apply
       - cd iam && task apply
       - cd eks && task apply
-      - cd access && task apply
-      - cd eks_pod_identity && task apply
+      - cd access_entry && task apply
+      - cd pod_identity && task apply
       - cd irsa && task apply
       - cd bootstrap && task apply
     silent: true
@@ -20,8 +20,8 @@ tasks:
     cmds:
       - cd bootstrap && task destroy
       - cd irsa && task destroy
-      - cd eks_pod_identity && task destroy
-      - cd access && task destroy
+      - cd pod_identity && task destroy
+      - cd access_entry && task destroy
       - cd eks && task destroy
       - cd iam && task destroy
       - cd network && task destroy

@@ -9,3 +9,7 @@ variable "project" {
 variable "public_access_cidrs" {
   type = string
 }
+
+variable "stage" {
+  type = string
+}

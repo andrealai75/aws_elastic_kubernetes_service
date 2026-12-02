@@ -1,83 +1,109 @@
-# AWS EKS GitOps
+# AWS EKS GitOps Example
 
-This repository demonstrates an end-to-end, repeatable deployment of an Amazon EKS cluster. Terraform provisions the AWS infrastructure and access configuration, then installs Argo CD with Helm and connects it to a GitOps configuration repository.
+This repository demonstrates an end-to-end deployment of Amazon EKS with
+Terraform. It provisions the supporting AWS infrastructure, configures several
+ways to grant identities access to AWS and Kubernetes, and installs Argo CD
+with Helm to bootstrap GitOps from a separate configuration repository.
 
-The cluster is provisioned from the repository root with one command: `task apply`. The workflow is automated; no manual AWS console changes or kubectl bootstrap steps are required.
+Run `task apply` from the repository root to deploy the stacks in dependency
+order. Terraform provisions the cluster and its access configuration; Argo CD
+then reconciles Kubernetes resources from
+[`aws_eks_gitops_config_argocd`](https://github.com/andrealai75/aws_eks_gitops_config_argocd).
 
-The repository includes an example of:
-* EKS POD Identity
-* EKS IRSA with OIDC
-* RBAC access with EKS Identity Entry and Association
+## What gets deployed
 
-## What it provisions
+The root [Taskfile.yml](Taskfile.yml) applies these stacks in order:
 
-The root [Taskfile.yml](Taskfile.yml) applies the Terraform stacks in dependency order:
+1. **`terraform_s3_state`** creates the S3 bucket used as the remote Terraform
+   backend by the other stacks.
+2. **`network`** creates the VPC, public and private subnets, internet gateway,
+   and NAT gateway.
+3. **`iam`** creates the EKS control-plane and worker-node IAM roles.
+4. **`eks`** creates the EKS cluster, Spot managed node group, and AWS-managed
+   add-ons.
+5. **`access_entry`** registers IAM roles with EKS access entries and associates
+   them with Kubernetes groups or EKS access policies.
+6. **`pod_identity`** creates an EKS Pod Identity association for a workload
+   service account.
+7. **`irsa`** configures an IAM OIDC provider and an IAM role for a Kubernetes
+   service account.
+8. **`bootstrap`** installs Argo CD and configures its GitOps application.
 
-1. **Terraform state storage** - an S3 bucket with versioning, server-side encryption, and public access blocked.
-2. **Networking** - a VPC with public and private subnets across two Availability Zones, internet access, and NAT gateways for private subnet egress.
-3. **IAM** - EKS control-plane and worker-node roles and their AWS-managed policies.
-4. **EKS** - an EKS cluster and Spot managed node group, with VPC CNI, kube-proxy, and CoreDNS add-ons.
-5. **Cluster access** - IAM roles registered through EKS access entries and associated with Kubernetes groups or EKS access policies.
-6. **GitOps bootstrap** - Argo CD and the Argo CD applications chart, installed with Terraform's Helm provider.
+Argo CD watches the `namespaces` directory, including subdirectories, in the
+GitOps repository's `main` branch. Automated sync, pruning, and self-healing are
+enabled. The application and namespace manifests live in that separate
+repository, not in this Terraform repository.
 
-The Argo CD bootstrap application watches the `namespaces` directory in [`aws_eks_gitops_config_argocd`](https://github.com/andrealai75/aws_eks_gitops_config_argocd), tracks its `main` branch, and enables automated sync, pruning, and self-healing.
+## Access examples
+
+The repository demonstrates three distinct access patterns:
+
+- **EKS access entries and Kubernetes RBAC:** the `PaymentsDeveloper` role is
+  mapped to the Kubernetes group `payments-team`. The group receives
+  Kubernetes permissions through a `RoleBinding` managed in the GitOps
+  repository. Other example roles are associated with AWS-managed EKS access
+  policies. The role's AWS IAM permissions are separate from its Kubernetes
+  permissions.
+- **EKS Pod Identity:** the `payments` namespace service account
+  `payments-sa` is associated with an IAM role that has the AWS-managed
+  `AmazonS3ReadOnlyAccess` policy.
+- **IRSA:** the `payments` namespace service account `irsa-sa` can assume an
+  IAM role through the cluster's OIDC provider. The example role has the
+  AWS-managed `ReadOnlyAccess` policy.
+
+The Pod Identity and IRSA stacks configure AWS-side roles and associations;
+Kubernetes service accounts and workloads are maintained separately.
 
 ## Prerequisites
 
-- An AWS account and credentials available to the AWS CLI, with permissions to manage the required S3, VPC, IAM, EKS, and related resources.
-- A default AWS CLI region configured (`aws configure` or an equivalent profile/environment setup).
-- Terraform **1.5.0 or later**.
-- [Task](https://taskfile.dev/) and the AWS CLI.
-- A POSIX-compatible shell and `curl` (the Taskfiles use shell commands to read the repository name and determine the caller's public IP).
-- A Git checkout with its `origin` remote configured. The repository name is used as the Terraform project identifier and in remote state keys.
+- An AWS account and AWS CLI credentials with permissions to create the
+  resources managed by the stacks (including S3, VPC, IAM, EKS, and related
+  resources).
+- A default AWS CLI region configured.
+- Terraform **1.5.0 or later**, the AWS CLI, and [Task](https://taskfile.dev/).
+- A shell environment with `curl` available. The Taskfiles use shell commands
+  to read the repository name and determine the caller's public IP.
+- A Git checkout with its `origin` remote configured. The repository name is
+  used in resource tags and Terraform remote-state keys.
 
-The EKS API endpoint is public and restricted to the public IPv4 address detected at deploy time (`curl` to `ifconfig.me`). Keep that address current if it changes; the access and EKS stacks recalculate it when their tasks run.
+The EKS public API endpoint is restricted to the public IPv4 address detected
+by the EKS Taskfile (`curl` to `ifconfig.me`) as a `/32`. If your public IP
+changes, run the EKS stack's plan and apply tasks again to update the allowlist.
 
-## Deploy
+## Deploy and validate
 
-From the repository root, with the prerequisites configured:
+From the repository root:
 
 ```sh
 task apply
 ```
 
-The command runs each stack's Terraform initialization and applies its configuration automatically. The EKS endpoint access CIDR is set to the caller's detected public IP as a `/32`.
-
-To inspect an individual stack before applying it, run its plan task from that stack's directory, for example:
+To preview an individual stack before applying it, run its task from that
+stack's directory:
 
 ```sh
 cd eks
 task plan
 ```
 
-Each stack also has a `validate` task that runs `terraform fmt -check -recursive -diff`.
+Each stack has a `validate` task that runs `terraform fmt -check -recursive
+-diff`.
 
 ## Connect to the cluster
 
-After deployment, configure kubectl using the command exposed by the EKS stack:
+After deployment, configure `kubectl` using the command exposed by the EKS
+stack:
 
 ```sh
 aws eks update-kubeconfig --name eks
 kubectl get nodes
 ```
 
-The access stack also outputs kubeconfig commands for the configured IAM access roles. Use the appropriate AWS CLI profile and assume-role setup for a role before connecting as that identity.
+The access-entry stack also outputs kubeconfig commands for its example IAM
+roles. Configure the relevant AWS CLI profile to assume the role before using
+its command.
 
-### PaymentsDeveloper Kubernetes RBAC
-
-The `PaymentsDeveloper` IAM role has an EKS access entry that maps it to the Kubernetes group `payments-team`. It has no EKS access policy association; Kubernetes permissions for this group are granted by a Kubernetes `RoleBinding` defined in the [GitOps configuration repository](https://github.com/andrealai75/aws_eks_gitops_config_argocd), and are reconciled by Argo CD. Update that repository's RoleBinding to change the group's Kubernetes permissions.
-
-This is separate from AWS IAM permissions: the `PaymentsDeveloper` role is attached to the AWS-managed `ReadOnlyAccess` IAM policy. That policy grants read-only AWS API access; it does not grant Kubernetes permissions.
-
-## GitOps
-
-Terraform only installs and configures the Argo CD bootstrap layer. Workloads and namespace configuration are sourced from the external GitOps repository linked above. Argo CD reconciles that source automatically, including pruning resources removed from Git and self-healing drift.
-
-## EKS Pod Identity
-
-The repo provision an example of a Pod that can access AWS S3 resources using `EKS Pod Identity'.
-
-## Tear down
+## Destroy
 
 From the repository root:
 
@@ -85,15 +111,21 @@ From the repository root:
 task destroy
 ```
 
-This destroys the bootstrap, access, EKS, IAM, and network stacks in reverse order. The root destroy task intentionally does not destroy the Terraform state bucket, so remote state remains available after the cluster is removed. Review the stack destroy plans before running this command if any resources need to be retained.
+The root task destroys the bootstrap, IRSA, Pod Identity, access-entry, EKS,
+IAM, and network stacks in reverse dependency order. It intentionally leaves
+the Terraform state bucket in place so remote state remains available. The
+state bucket stack has a separate destroy task; destroying it can delete the
+bucket and all stored state objects and versions.
 
 ## Repository layout
 
 | Directory | Responsibility |
 | --- | --- |
-| `terraform_s3_state/` | Terraform state bucket |
-| `network/` | VPC, subnets, gateways, and routes |
-| `iam/` | EKS control-plane and node IAM roles |
-| `eks/` | EKS control plane, managed node group, and add-ons |
-| `access/` | EKS access entries, policies, and role-based access |
-| `bootstrap/` | Argo CD Helm releases and GitOps application |
+| [`terraform_s3_state/`](./terraform_s3_state/README.md) | Creates the versioned, encrypted S3 bucket used as the remote backend for the other Terraform stacks. |
+| [`network/`](./network/README.md) | Creates the EKS VPC, public and private subnets across two Availability Zones, and internet/NAT routing. |
+| [`iam/`](./iam/README.md) | Creates the EKS control-plane and worker-node IAM roles and attaches their required AWS-managed policies. |
+| [`eks/`](./eks/README.md) | Creates the EKS control plane, Spot managed node group, and VPC CNI, kube-proxy, CoreDNS, and Pod Identity add-ons. |
+| [`access_entry/`](./access_entry/README.md) | Creates IAM roles, EKS access entries, Kubernetes group mappings, and EKS access policy associations. |
+| [`pod_identity/`](./pod_identity/README.md) | Associates the `payments/payments-sa` service account with an IAM role using EKS Pod Identity. |
+| [`irsa/`](./irsa/README.md) | Configures the cluster OIDC provider and an IAM role trusted by the `payments/irsa-sa` service account. |
+| [`bootstrap/`](./bootstrap/README.md) | Installs Argo CD with Helm and creates the Argo CD application that starts GitOps reconciliation. |

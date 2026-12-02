@@ -5,6 +5,7 @@ locals {
     ClusterName = local.cluster_name
     Repository  = var.project
     ManagedBy   = "Terraform"
+    Stage       = var.stage
   }
 
   node_role_policies = [
