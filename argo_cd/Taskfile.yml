@@ -12,6 +12,8 @@ vars:
     sh: basename `pwd`
   current_public_ip:
     sh: curl -s ifconfig.me
+  current_git_endpoint:
+    sh: git config --get remote.origin.url
 
 tasks:
   variables:

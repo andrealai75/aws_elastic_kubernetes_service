@@ -22,9 +22,9 @@ resource "helm_release" "argocd_bootstrap" {
           namespace = "argocd"
           project   = "default"
           source = {
-            repoURL        = "https://github.com/andrealai75/aws_eks_gitops_config_argocd.git"
+            repoURL        = "https://github.com/andrealai75/aws_elastic_kubernetes_service.git"
             targetRevision = "main"
-            path           = "namespaces"
+            path           = "argo_cd/kubernetes_code"
             directory = {
               recurse = true
             }

@@ -12,13 +12,13 @@ tasks:
       - cd access_entry && task apply
       - cd pod_identity && task apply
       - cd irsa && task apply
-      - cd bootstrap && task apply
+      - cd argo_cd && task apply
     silent: true
 
   destroy:
     desc: Call all the destroy sub-tasks in the correct order
     cmds:
-      - cd bootstrap && task destroy
+      - cd argo_cd && task destroy
       - cd irsa && task destroy
       - cd pod_identity && task destroy
       - cd access_entry && task destroy
