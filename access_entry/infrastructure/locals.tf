@@ -38,4 +38,7 @@ locals {
       }
     }
   ]...)
+
+  namespace = "access-entry-rbac-payment"
+  deployment_name = "access-entry-aws-cli"
 }
