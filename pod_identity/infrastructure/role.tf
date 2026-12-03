@@ -1,17 +1,10 @@
-resource "aws_eks_pod_identity_association" "payment_pod" {
-  cluster_name    = data.aws_eks_cluster.current.name
-  namespace       = "payments"
-  service_account = "payments-sa"
-  role_arn        = aws_iam_role.payment_pod.arn
+resource "aws_iam_role" "main" {
+  name = "${local.cluster_name}-${var.stage}"
+
+  assume_role_policy = data.aws_iam_policy_document.main.json
 }
 
-resource "aws_iam_role" "payment_pod" {
-  name = "${local.cluster_name}-payment-pod-identity"
-
-  assume_role_policy = data.aws_iam_policy_document.payment_pod.json
-}
-
-data "aws_iam_policy_document" "payment_pod" {
+data "aws_iam_policy_document" "main" {
   statement {
     effect = "Allow"
     actions = [
@@ -40,7 +33,7 @@ data "aws_iam_policy_document" "payment_pod" {
   }
 }
 
-resource "aws_iam_role_policy_attachment" "payment_pod_s3_read_only" {
-  role       = aws_iam_role.payment_pod.name
+resource "aws_iam_role_policy_attachment" "s3_read_only" {
+  role       = aws_iam_role.main.name
   policy_arn = "arn:aws:iam::aws:policy/AmazonS3ReadOnlyAccess"
 }

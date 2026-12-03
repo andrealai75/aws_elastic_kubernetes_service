@@ -1,40 +1,29 @@
 # EKS Pod Identity
 
-This Terraform stack demonstrates Amazon EKS Pod Identity by associating a
-Kubernetes service account with an IAM role. A pod using that service account
-can obtain AWS credentials without putting static credentials in the
-application.
+This Terraform project demonstrates Amazon EKS Pod Identity by associating a Kubernetes service account with an IAM role. 
+
+A pod using that service account can obtain AWS credentials without putting static credentials in the application.
 
 ## What it configures
 
-- An IAM role named `eks-payment-pod-identity`.
-- A trust policy for the EKS Pod Identity service principal
-  `pods.eks.amazonaws.com`, allowing `sts:AssumeRole` and `sts:TagSession`.
-  The trust is restricted to this AWS account and the ARN of the `eks` cluster.
-- An EKS Pod Identity association for cluster `eks`, namespace `payments`, and
-  service account `payments-sa`, mapped to the IAM role.
-- The AWS-managed `AmazonS3ReadOnlyAccess` policy attached to the role. The
-  policy is not scoped to a particular S3 bucket by this Terraform stack.
+- Install the EKS addon `eks-pod-identity-agent`
+- An IAM role named `eks-pod_identity`.
+- A trust policy for the EKS Pod Identity service principal `pods.eks.amazonaws.com`, allowing `sts:AssumeRole` and `sts:TagSession`.  The trust is restricted to this AWS account and the ARN of the `eks` cluster.
+- An EKS Pod Identity association for cluster `eks`, namespace `pod-identity-example`, and service account `pod-identity-sa`, mapped to the IAM role.
+- The AWS-managed `AmazonS3ReadOnlyAccess` policy attached to the role. The policy is not scoped to a particular S3 bucket.
+- Create a kubernetes namespace `pod-identity-example` and a deployment using the above Service Account `pod-identity-test`. This is an instance of amazon/aws-cli that enable testing the Amazon access.
 
-The EKS cluster must have the `eks-pod-identity-agent` add-on installed. The
-`eks` stack in this repository installs that add-on. This stack creates the
-IAM role and association, but does not create the Kubernetes namespace, service
-account, or workload; those must be deployed separately with the matching
-namespace and service account name.
+All the above gives a full end-to-end Pod Identity setup including a testing Pod.
 
-Pod Identity is separate from IRSA: this association does not use an IAM OIDC
-provider or a role annotation on the service account.
+## Validating Access
 
-## Prerequisites
+To test if the Pod can access AWS resources you can use the following:
 
-- The `eks` cluster and its `eks-pod-identity-agent` add-on are available.
-- AWS CLI credentials are configured with permissions to manage EKS Pod
-  Identity associations and IAM roles and policy attachments.
-- Terraform 1.5.0 or later, the AWS CLI, and [Task](https://taskfile.dev/) are
-  installed.
-- A default AWS CLI region and the repository's `origin` remote are configured.
-
-The root Taskfile applies the EKS stack before this stack.
+```SHELL
+aws eks update-kubeconfig --name eks
+kubectl exec -it deploy/pod-identity-test -n pod-identity-example -- aws sts get-caller-identity
+kubectl exec -it deploy/pod-identity-test -n pod-identity-example -- aws s3 ls
+```
 
 ## Use
 
@@ -46,15 +35,4 @@ task plan
 task apply
 ```
 
-For a complete deployment, run `task apply` from the repository root. Once the
-association and Kubernetes resources are present, run the workload with
-service account `payments-sa` in the `payments` namespace to use the role.
-
-To remove the association and role, run:
-
-```sh
-task destroy
-```
-
-Destroying these resources removes the Pod Identity association and the role
-permissions granted through it.
+For a complete deployment, run `task apply` from the repository root. Once the association and Kubernetes resources are present, run the workload with service account `pod-identity-sa` in the `pod-identity-example` namespace to use the role.

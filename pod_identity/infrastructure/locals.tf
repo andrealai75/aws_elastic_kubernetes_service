@@ -9,4 +9,8 @@ locals {
     ManagedBy   = "Terraform"
     Stage       = var.stage
   }
+
+  namespace = "pod-identity-example"
+  service_account_name = "pod-identity-sa"
+  deployment_name = "pod-identity-test"
 }

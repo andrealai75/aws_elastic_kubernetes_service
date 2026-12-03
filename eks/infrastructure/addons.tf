@@ -9,7 +9,7 @@ resource "aws_eks_addon" "before_node_groups" {
 
 # coredns runs as standard Kubernetes Deployment so it needs a running node
 resource "aws_eks_addon" "after_node_groups" {
-  for_each                    = toset(["coredns", "eks-pod-identity-agent"])
+  for_each                    = toset(["coredns"])
   cluster_name                = aws_eks_cluster.main.name
   addon_name                  = each.value
   resolve_conflicts_on_create = "OVERWRITE"
