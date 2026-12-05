@@ -4,6 +4,15 @@ This repository demonstrates an end-to-end deployment of Amazon EKS with Terrafo
 
 Run `task apply` from the repository root to deploy the various components in dependency order.
 
+## IaC Capabilities
+
+The main capabilities demonstrated in this repository are:
+
+- **Single-command, GitOps-based orchestration:** `task apply` provides unattended end-to-end provisioning across AWS infrastructure, Amazon EKS, and pure Kubernetes resources.
+- **Micro-infrastructure repositories:** Narrowly scoped Terraform implementations that reduce outage blast radius, limit risk, simplify onboarding and auditing, and improve clarity.
+- **Sensitive infrastructure parameters:** Secure handling of sensitive, ephemeral, and write-only secrets using Terraform features such as `sensitive`, `ephemeral`, and `secret_string_wo_version`.
+- **Flexible, reusable infrastructure:** Iterations and complex variable structures that support maintainable, extensible solutions.
+
 ## What gets deployed
 
 The root [Taskfile.yml](Taskfile.yml) applies these stacks in order:

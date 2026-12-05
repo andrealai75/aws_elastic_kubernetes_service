@@ -7,7 +7,8 @@ variable "project" {
 }
 
 variable "public_access_cidrs" {
-  type = string
+  type        = string
+  description = "External internet CIDR, needed to restrict access only from known sources"
 }
 
 variable "stage" {
