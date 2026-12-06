@@ -13,6 +13,12 @@ vars:
   current_public_ip:
     sh: curl -s ifconfig.me
 
+env:
+  TF_VAR_aws_region: '{{.aws_region}}'
+  TF_VAR_project: '{{.repository_name}}'
+  TF_VAR_public_access_cidrs: '{{.current_public_ip}}/32'
+  TF_VAR_stage: '{{.folder_name}}'
+
 tasks:
   variables:
     desc: Display the current variables
@@ -26,15 +32,17 @@ tasks:
 
   validate:
     desc: Validate the Terraform configuration
+    dir: infrastructure
     cmds:
-      - cd infrastructure && terraform fmt -check -recursive -diff
+      - terraform fmt -check -recursive -diff
     silent: true
 
   init:
     desc: Perform initialization tasks
+    dir: infrastructure
     cmds:
       - |
-       cd infrastructure && terraform init \
+       terraform init \
          -backend-config="bucket={{.aws_account_id}}-{{.aws_region}}-terraform-state" \
          -backend-config="key={{.repository_name}}-{{.folder_name}}" \
          -backend-config="region={{.aws_region}}"
@@ -42,58 +50,35 @@ tasks:
 
   plan:
     desc: Generate and show an execution plan
-    deps:
-      - init
+    dir: infrastructure
+    deps: [init]
     cmds:
-      - |
-        cd infrastructure && terraform plan \
-          -var="aws_region={{.aws_region}}" \
-          -var="project={{.repository_name}}" \
-          -var="public_access_cidrs={{.current_public_ip}}/32" \
-          -var="stage={{.folder_name}}"
+      - terraform plan -out=tfplan
     silent: true
 
   apply:
     desc: Apply the changes required to reach the desired state of the configuration
-    deps:
-      - init
+    dir: infrastructure
+    deps: [plan]
     cmds:
-       - |
-        cd infrastructure && terraform apply -auto-approve \
-          -var="aws_region={{.aws_region}}" \
-          -var="project={{.repository_name}}" \
-          -var="public_access_cidrs={{.current_public_ip}}/32" \
-          -var="stage={{.folder_name}}"
+       - terraform apply -auto-approve
+       - defer: rm -f tfplan
     silent: true
 
   destroy:
     desc: Destroy the Terraform-managed infrastructure
-    deps:
-      - init
+    dir: infrastructure
+    deps: [init]
     cmds:
-      - |
-        cd infrastructure && terraform plan -destroy \
-          -var="aws_region={{.aws_region}}" \
-          -var="project={{.repository_name}}" \
-          -var="public_access_cidrs={{.current_public_ip}}/32" \
-          -var="stage={{.folder_name}}"
-      - |    
-        cd infrastructure && terraform apply -destroy -auto-approve \
-          -var="aws_region={{.aws_region}}" \
-          -var="project={{.repository_name}}" \
-          -var="public_access_cidrs={{.current_public_ip}}/32" \
-          -var="stage={{.folder_name}}"
+      - terraform plan -destroy -out=tfplan
+      - terraform apply -destroy -auto-approve
+      - defer: rm -f tfplan
     silent: true
 
   console:
     desc: Start an interactive Terraform session
-    deps:
-      - init
+    dir: infrastructure
+    deps: [init]
     cmds:
-       - |
-        cd infrastructure && terraform console \
-          -var="aws_region={{.aws_region}}" \
-          -var="project={{.repository_name}}" \
-          -var="public_access_cidrs={{.current_public_ip}}/32" \
-          -var="stage={{.folder_name}}"
+       - terraform console
     silent: true

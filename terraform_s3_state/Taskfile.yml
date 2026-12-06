@@ -7,6 +7,9 @@ vars:
   aws_region:
     sh: aws configure get region
 
+env:
+  TF_VAR_aws_region: '{{.aws_region}}'
+
 tasks:
   variables:
     desc: Display the current variables
@@ -24,8 +27,7 @@ tasks:
   init:
     desc: Perform initialization tasks
     cmds:
-      - |
-       cd infrastructure && terraform init
+      - cd infrastructure && terraform init
     silent: true
 
   plan:
@@ -33,9 +35,7 @@ tasks:
     deps:
       - init
     cmds:
-      - |
-        cd infrastructure && terraform plan \
-          -var="aws_region={{.aws_region}}"
+      - cd infrastructure && terraform plan
     silent: true
 
   apply:
@@ -43,9 +43,7 @@ tasks:
     deps:
       - init
     cmds:
-       - |
-        cd infrastructure && terraform apply \
-          -var="aws_region={{.aws_region}}"
+       - cd infrastructure && terraform apply
     silent: true
 
   destroy:
@@ -53,10 +51,6 @@ tasks:
     deps:
       - init
     cmds:
-      - |
-        cd infrastructure && terraform plan -destroy \
-          -var="aws_region={{.aws_region}}"
-      - |    
-        cd infrastructure && terraform apply -destroy \
-          -var="aws_region={{.aws_region}}"
+      - cd infrastructure && terraform plan -destroy
+      - cd infrastructure && terraform apply -destroy
     silent: true

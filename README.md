@@ -21,10 +21,10 @@ The root [Taskfile.yml](Taskfile.yml) applies these stacks in order:
 2. **`network`** creates the VPC, public and private subnets, internet gateway, and NAT gateway.
 3. **`iam`** creates the EKS control-plane and worker-node IAM roles.
 4. **`eks`** creates the EKS cluster, Spot managed node group, and AWS-managed add-ons.
-5. **`access_entry`** registers IAM roles with EKS access entries and associates them with Kubernetes groups or EKS access policies.
-6. **`pod_identity`** creates an EKS Pod Identity association for a workload service account.
+5. **`access-entry`** registers IAM roles with EKS access entries and associates them with Kubernetes groups or EKS access policies.
+6. **`pod-identity`** creates an EKS Pod Identity association for a workload service account.
 7. **`irsa`** configures an IAM OIDC provider and an IAM role for a Kubernetes service account.
-8. **`argo_cd`** installs Argo CD and configures its GitOps application.
+8. **`argo-cd`** installs Argo CD and configures its GitOps application.
 
 Argo CD watches the `namespaces` directory, including subdirectories, in the GitOps repository's `main` branch. Automated sync, pruning, and self-healing are enabled. The application and namespace manifests live in this repository, not in Terraform.
 
@@ -96,7 +96,7 @@ bucket and all stored state objects and versions.
 | [`network/`](./network/README.md) | Creates the EKS VPC, public and private subnets across two Availability Zones, and internet/NAT routing. |
 | [`iam/`](./iam/README.md) | Creates the EKS control-plane and worker-node IAM roles and attaches their required AWS-managed policies. |
 | [`eks/`](./eks/README.md) | Creates the EKS control plane, Spot managed node group, and VPC CNI, kube-proxy, CoreDNS, and Pod Identity add-ons. |
-| [`access_entry/`](./access_entry/README.md) | Creates IAM roles, EKS access entries, Kubernetes group mappings, and EKS access policy associations. |
-| [`pod_identity/`](./pod_identity/README.md) | Associates the `payments/payments-sa` service account with an IAM role using EKS Pod Identity. |
+| [`access-entry/`](./access-entry/README.md) | Creates IAM roles, EKS access entries, Kubernetes group mappings, and EKS access policy associations. |
+| [`pod-identity/`](./pod-identity/README.md) | Associates the `payments/payments-sa` service account with an IAM role using EKS Pod Identity. |
 | [`irsa/`](./irsa/README.md) | Configures the cluster OIDC provider and an IAM role trusted by the `payments/irsa-sa` service account. |
-| [`argo_cd/`](./argo_cd/README.md) | Installs Argo CD with Helm and creates the Argo CD application that starts GitOps reconciliation. |
+| [`argo-cd/`](./argo-cd/README.md) | Installs Argo CD with Helm and creates the Argo CD application that starts GitOps reconciliation. |

@@ -1,0 +1,84 @@
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+version: '3'
+
+vars:
+  aws_account_id:
+    sh: aws sts get-caller-identity --query "Account" --output text
+  aws_region:
+    sh: aws configure get region
+  repository_name:
+    sh: basename -s .git `git config --get remote.origin.url`
+  folder_name:
+    sh: basename `pwd`
+  current_public_ip:
+    sh: curl -s ifconfig.me
+
+env:
+  TF_VAR_aws_region: '{{.aws_region}}'
+  TF_VAR_project: '{{.repository_name}}'
+  TF_VAR_public_access_cidrs: '{{.current_public_ip}}/32'
+  TF_VAR_stage: '{{.folder_name}}'
+
+tasks:
+  variables:
+    desc: Display the current variables
+    cmds:
+      - 'echo "AWS Account ID: {{.aws_account_id}}"'
+      - 'echo "aws_region: {{.aws_region}}"'
+      - 'echo "repository_name: {{.repository_name}}"'
+      - 'echo "folder_name: {{.folder_name}}"'
+      - 'echo "current_public_ip: {{.current_public_ip}}"'
+    silent: true
+
+  validate:
+    desc: Validate the Terraform configuration
+    dir: infrastructure
+    cmds:
+      - terraform fmt -check -recursive -diff
+    silent: true
+
+  init:
+    desc: Perform initialization tasks
+    dir: infrastructure
+    cmds:
+      - |
+       terraform init \
+         -backend-config="bucket={{.aws_account_id}}-{{.aws_region}}-terraform-state" \
+         -backend-config="key={{.repository_name}}-{{.folder_name}}" \
+         -backend-config="region={{.aws_region}}"
+    silent: true
+
+  plan:
+    desc: Generate and show an execution plan
+    dir: infrastructure
+    deps: [init]
+    cmds:
+      - terraform plan -out=tfplan
+    silent: true
+
+  apply:
+    desc: Apply the changes required to reach the desired state of the configuration
+    dir: infrastructure
+    deps: [plan]
+    cmds:
+       - terraform apply -auto-approve
+       - defer: rm -f tfplan
+    silent: true
+
+  destroy:
+    desc: Destroy the Terraform-managed infrastructure
+    dir: infrastructure
+    deps: [init]
+    cmds:
+      - terraform plan -destroy -out=tfplan
+      - terraform apply -destroy -auto-approve
+      - defer: rm -f tfplan
+    silent: true
+
+  console:
+    desc: Start an interactive Terraform session
+    dir: infrastructure
+    deps: [init]
+    cmds:
+       - terraform console
+    silent: true
