@@ -28,6 +28,29 @@ The root [Taskfile.yml](Taskfile.yml) applies these stacks in order:
 
 Argo CD watches the `namespaces` directory, including subdirectories, in the GitOps repository's `main` branch. Automated sync, pruning, and self-healing are enabled. The application and namespace manifests live in this repository, not in Terraform.
 
+## Optional: External Secrets with AWS Secrets Manager
+
+The `external-secrets-secretsmanager` project is a separate, optional Terraform stack. It is not included in the repository-root `task apply`. First deploy the root stacks so the `eks` cluster and Terraform state bucket exist, then run this from the repository root:
+
+```sh
+cd external-secrets-secretsmanager
+task apply
+```
+
+This provisions External Secrets Operator, EKS Pod Identity access to the project's AWS Secrets Manager secret, a `ClusterSecretStore`, and an `ExternalSecret`. ESO then creates the Kubernetes Secret `testing-secret` in
+the `external-secrets-sm` namespace. The Taskfile uses the detected public IP as a demo secret value; this is not intended for production credentials.
+
+After deployment, configure `kubectl` and print the decoded secret value with:
+
+```sh
+aws eks update-kubeconfig --name eks &&
+kubectl get secret testing-secret -n external-secrets-sm \
+  -o jsonpath='{.data.password}' | base64 --decode
+```
+
+This prints the secret in plaintext. Keep the output private. See the
+[project README](./external-secrets-secretsmanager/README.md) for details.
+
 ## Access examples
 
 The repository demonstrates three distinct access patterns:
@@ -85,7 +108,21 @@ From the repository root:
 task destroy
 ```
 
-The root task destroys the Argo CD, IRSA, Pod Identity, access-entry, EKS, IAM, and network stacks in reverse dependency order. It intentionally leaves the Terraform state bucket in place so remote state remains available. The state bucket stack has a separate destroy task; destroying it can delete the
+If the optional Secrets Manager stack has been deployed, destroy it first so
+its Kubernetes resources can be removed while the EKS cluster is still
+available:
+
+```sh
+cd external-secrets-secretsmanager
+task destroy
+cd ..
+task destroy
+```
+
+The root task destroys the Argo CD, IRSA, Pod Identity, access-entry, EKS,
+IAM, and network stacks in reverse dependency order. It intentionally leaves
+the Terraform state bucket in place so remote state remains available. The
+state bucket stack has a separate destroy task; destroying it can delete the
 bucket and all stored state objects and versions.
 
 ## Repository layout
@@ -100,3 +137,4 @@ bucket and all stored state objects and versions.
 | [`pod-identity/`](./pod-identity/README.md) | Associates the `payments/payments-sa` service account with an IAM role using EKS Pod Identity. |
 | [`irsa/`](./irsa/README.md) | Configures the cluster OIDC provider and an IAM role trusted by the `payments/irsa-sa` service account. |
 | [`argo-cd/`](./argo-cd/README.md) | Installs Argo CD with Helm and creates the Argo CD application that starts GitOps reconciliation. |
+| [`external-secrets-secretsmanager/`](./external-secrets-secretsmanager/README.md) | Optional stack that syncs an AWS Secrets Manager value into a Kubernetes Secret using External Secrets Operator and EKS Pod Identity. |
