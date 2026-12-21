@@ -19,9 +19,7 @@ created by the `network` and `iam` stacks.
   `t3.medium`, and `t3a.medium` instance types, with a minimum and desired size
   of two nodes and a maximum of three.
 - The AWS-managed `vpc-cni`, `kube-proxy`, `coredns`, and
-  `eks-pod-identity-agent` add-ons. The CNI and kube-proxy are configured
-  before the node group; CoreDNS and the Pod Identity agent are configured
-  after the node group is available.
+  `eks-pod-identity-agent` add-ons. This is needed to use the POD Identity to allow PODs to access AWS Resources
 
 After creation, Terraform ignores changes to the node group's desired-size
 field. This stack does not install a cluster autoscaler.

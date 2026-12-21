@@ -6,7 +6,6 @@ A pod using that service account can obtain AWS credentials without putting stat
 
 ## What it configures
 
-- Install the EKS addon `eks-pod-identity-agent`
 - An IAM role named `eks-pod-identity`.
 - A trust policy for the EKS Pod Identity service principal `pods.eks.amazonaws.com`, allowing `sts:AssumeRole` and `sts:TagSession`.  The trust is restricted to this AWS account and the ARN of the `eks` cluster.
 - An EKS Pod Identity association for cluster `eks`, namespace `pod-identity-example`, and service account `pod-identity-sa`, mapped to the IAM role.
