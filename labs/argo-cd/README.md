@@ -4,6 +4,9 @@ This Terraform project Bootstraps GitOps on the existing Amazon EKS cluster by i
 
 Terraform manages the initial Argo CD installation and application configuration; Argo CD manages the resources declared in the configured GitOps repository.
 
+Argo CD watches the `namespaces` directory, including subdirectories, in the GitOps repository's `main` branch. Automated sync, pruning, and self-healing are enabled. The application and namespace manifests live in this repository, not in Terraform.
+
+
 ## What it installs
 
 Terraform uses the Helm provider to install two charts in the `argocd`

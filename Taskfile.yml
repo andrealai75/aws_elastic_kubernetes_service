@@ -9,19 +9,11 @@ tasks:
       - cd network && task apply
       - cd iam && task apply
       - cd eks && task apply
-      - cd access-entry && task apply
-      - cd pod-identity && task apply
-      - cd irsa && task apply
-      - cd argo-cd && task apply
     silent: true
 
   destroy:
     desc: Call all the destroy sub-tasks in the correct order
     cmds:
-      - cd argo-cd && task destroy
-      - cd irsa && task destroy
-      - cd pod-identity && task destroy
-      - cd access-entry && task destroy
       - cd eks && task destroy
       - cd iam && task destroy
       - cd network && task destroy
